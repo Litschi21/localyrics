@@ -12,7 +12,6 @@
 #include <QMessageBox>
 #include <QRandomGenerator>
 #include <QStandardPaths>
-
 #include <cmath>
 #include <cstddef>
 
@@ -21,7 +20,6 @@
 #include "SongWidget.h"
 #include "miniaudio.h"
 #include "ui_MainWindow.h"
-
 
 static QString libraryPath() {
   const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
@@ -169,8 +167,8 @@ void MainWindow::showSongContextMenu(const QPoint& pos) {
   deleteSongAction->setEnabled(!ui->songListWidget->selectedItems().empty());
 
   songContextMenu.addAction("Import Multiple Files", this, [this] {
-    const QStringList files =
-        QFileDialog::getOpenFileNames(this, "Import Songs", "", "MP3, FLAC, or WAV Files (*.mp3 *.flac *.wav)");
+    const QStringList files = QFileDialog::getOpenFileNames(
+        this, "Import Songs", "", "MP3, FLAC, or WAV Files (*.mp3 *.flac *.wav)");
     for (const QString& f : files) addSong(QFileInfo(f).completeBaseName(), "Unknown artist", f);
   });
 

@@ -6,8 +6,8 @@
 #include "ui_AddSongDialog.h"
 
 void AddSongDialog::chooseFile() {
-  const QString file =
-      QFileDialog::getOpenFileName(this, "Choose File", "", "MP3, FLAC, or WAV Files (*.mp3 *.flac *.wav)");
+  const QString file = QFileDialog::getOpenFileName(this, "Choose File", "",
+                                                    "MP3, FLAC, or WAV Files (*.mp3 *.flac *.wav)");
 
   auto fileInfo = QFileInfo(file);
   if (!file.isEmpty()) {
