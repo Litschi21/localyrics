@@ -7,6 +7,14 @@ int main(int argc, char* argv[]) {
 
   QApplication app(argc, argv);
   app.setStyleSheet(R"(
+    QMainWindow {
+      background-color: #141618;
+    }
+
+    QLabel {
+      color: white;
+    }
+
     QLabel {
       font-family: JetBrains Mono;
       color: white;
