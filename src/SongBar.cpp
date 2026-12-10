@@ -1,6 +1,7 @@
 #include "SongBar.h"
 
 #include <QSignalBlocker>
+#include <QStyle>
 
 #include "ui_SongBar.h"
 
@@ -53,6 +54,15 @@ SongBar::SongBar(QWidget* parent) : QWidget(parent), ui(new Ui::SongBar) {
   connect(ui->songProgressSlider, &QSlider::sliderReleased, this,
           [this] { emit sliderMoved(ui->songProgressSlider->value() / 1'000.F); });
   connect(ui->nextButton, &QPushButton::clicked, this, &SongBar::nextClicked);
+
+  ui->songProgressSlider->setStyle(new SliderStyle);
+  ui->volumeBar->setStyle(new SliderStyle);
 }
 
 SongBar::~SongBar() { delete ui; }
+
+int SliderStyle::styleHint(QStyle::StyleHint hint, const QStyleOption* option,
+                           const QWidget* widget, QStyleHintReturn* returnData) const {
+  if (hint == QStyle::SH_Slider_AbsoluteSetButtons) { return Qt::LeftButton; }
+  return QProxyStyle::styleHint(hint, option, widget, returnData);
+}
