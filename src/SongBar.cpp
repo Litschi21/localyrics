@@ -37,7 +37,7 @@ void SongBar::setLength(int sec) {
   ui->songLengthLabel->setText(lengthText);
 }
 
-float SongBar::volume() const { return ui->volumeBar->value(); }
+float SongBar::volume() const { return ui->volumeSlider->value(); }
 
 bool SongBar::repeatOne() const { return ui->repeatButton->isChecked(); }
 
@@ -49,14 +49,14 @@ SongBar::SongBar(QWidget* parent) : QWidget(parent), ui(new Ui::SongBar) {
   ui->songArtist->setText("Artist");
 
   connect(ui->playButton, &QPushButton::toggled, this, &SongBar::playToggled);
-  connect(ui->volumeBar, &QSlider::valueChanged, this, &SongBar::volumeChanged);
+  connect(ui->volumeSlider, &QSlider::valueChanged, this, &SongBar::volumeChanged);
   connect(ui->muteButton, &QPushButton::toggled, this, &SongBar::muteToggled);
   connect(ui->songProgressSlider, &QSlider::sliderReleased, this,
           [this] { emit sliderMoved(ui->songProgressSlider->value() / 1'000.F); });
   connect(ui->nextButton, &QPushButton::clicked, this, &SongBar::nextClicked);
 
   ui->songProgressSlider->setStyle(new SliderStyle);
-  ui->volumeBar->setStyle(new SliderStyle);
+  ui->volumeSlider->setStyle(new SliderStyle);
 }
 
 SongBar::~SongBar() { delete ui; }
