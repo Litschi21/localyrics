@@ -64,6 +64,8 @@ void MainWindow::startSong(std::size_t id) {
     songBar->setPlaying(true);
     songBar->setText(songs[id].title, songs[id].artist);
 
+    this->setWindowTitle("Localyrics - " + songs[id].title);
+
     float length{};
     ma_sound_get_length_in_seconds(&currentSong, &length);
     songBar->setLength(length);
