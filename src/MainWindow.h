@@ -23,6 +23,9 @@ struct Song {
 class MainWindow : public QMainWindow {
   Q_OBJECT
 
+ private slots:
+  void searchTextChanged(const QString& query);
+
  public:
   explicit MainWindow(QWidget* parent = nullptr);
   ~MainWindow();

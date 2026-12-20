@@ -9,6 +9,10 @@ void SongWidget::setNum(QString num) {
   ui->songNum->setFixedWidth(width * NUM_GAP_MULT);
 }
 
+QString SongWidget::getTitle() const { return ui->titleLabel->text(); }
+
+QString SongWidget::getArtist() const { return ui->artistLabel->text(); }
+
 void SongWidget::setTitle(QString title) { ui->titleLabel->setText(title); }
 
 void SongWidget::setArtist(QString artist) { ui->artistLabel->setText(artist); }

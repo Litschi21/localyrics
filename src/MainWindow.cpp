@@ -7,6 +7,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
@@ -178,12 +179,37 @@ void MainWindow::showSongContextMenu(const QPoint& pos) {
   songContextMenu.exec(mapToGlobal(pos));
 }
 
+void MainWindow::searchTextChanged(const QString& query) {
+  const QString q = query.trimmed().toLower();
+
+  for (int i{}; i < ui->songListWidget->count(); ++i) {
+    auto* item = ui->songListWidget->item(i);
+    auto* widget = qobject_cast<SongWidget*>(ui->songListWidget->itemWidget(item));
+
+    if (widget) {
+      const QString title = widget->getTitle().toLower();
+      const QString artist = widget->getArtist().toLower();
+      item->setHidden(!(title.contains(q) || artist.contains(q)));
+    }
+  }
+}
+
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWindow) {
   ui->setupUi(this);
   this->setWindowIcon(QIcon(":/localyrics.svg"));
 
-  ui->homeLayout->addWidget(songBar);
+  auto* searchBar = new QLineEdit(this);
+  searchBar->setPlaceholderText("Search a song");
+  searchBar->addAction(QIcon(":/Search.svg"), QLineEdit::ActionPosition::TrailingPosition);
+  searchBar->setFixedSize(400, 35);
+  searchBar->setWindowFlags(Qt::FramelessWindowHint | Qt::Widget);
+  searchBar->setStyleSheet("background-color: #1a1a1a;");
 
+  searchBar->setGeometry((width() - searchBar->width()) / 2, 10, searchBar->width(),
+                         searchBar->height());
+  connect(searchBar, &QLineEdit::textChanged, this, &MainWindow::searchTextChanged);
+
+  ui->homeLayout->addWidget(songBar);
   connect(songBar, &SongBar::playToggled, this, [this](bool playing) {
     if (!isPlaying) { return; }
 

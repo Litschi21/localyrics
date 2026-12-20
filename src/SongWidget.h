@@ -17,6 +17,8 @@ class SongWidget : public QWidget {
   ~SongWidget();
 
   void setNum(QString num);
+  QString getTitle() const;
+  QString getArtist() const;
   void setTitle(QString title);
   void setArtist(QString artist);
 
