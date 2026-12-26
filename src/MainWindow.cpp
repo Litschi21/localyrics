@@ -132,7 +132,17 @@ void MainWindow::changeVolume(float volume) {
 void MainWindow::nextSong() {
   if (songs.empty()) { return; }
 
-  std::size_t next = QRandomGenerator::global()->bounded(static_cast<quint32>(songs.size()));
+  std::size_t next;
+  do {
+    next = QRandomGenerator::global()->bounded(static_cast<quint32>(songs.size()));
+  } while (!recentSongs.empty() &&
+           std::find(recentSongs.begin(), recentSongs.end(), next) != recentSongs.end());
+
+  if (recentSongs.size() >= amtSongsInRecent || recentSongs.size() >= songs.size() - 1) {
+    recentSongs.pop_back();
+  }
+
+  recentSongs.push_front(next);
   startSong(next);
 }
 

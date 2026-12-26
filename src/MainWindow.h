@@ -3,12 +3,15 @@
 
 #include <QMainWindow>
 #include <QTimer>
+#include <cstddef>
+#include <deque>
 #include <vector>
 
 #include "SongBar.h"
 #include "miniaudio.h"
 
 #define VOL_CURVE 0.7f
+constexpr int amtSongsInRecent = 10;
 
 namespace Ui {
 class MainWindow;
@@ -52,6 +55,7 @@ class MainWindow : public QMainWindow {
   bool isPlaying = false;
   ma_sound currentSong{};
   std::vector<Song> songs{};
+  std::deque<std::size_t> recentSongs{};
 };
 
 #endif  // MAINWINDOW_H
