@@ -21,6 +21,7 @@ int main(int argc, char* argv[]) {
     }
 
     QListWidget {
+      background-color: #141618;
       border: none;
       outline: none;
     }

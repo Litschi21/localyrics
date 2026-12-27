@@ -154,6 +154,7 @@ void MainWindow::pauseSong() {
 void MainWindow::showSongContextMenu(const QPoint& pos) {
   QMenu songContextMenu(this);
   const bool hasSelection = !ui->songListWidget->selectedItems().empty();
+  songContextMenu.setStyleSheet("background-color: #1C1F22; color: white;");
 
   songContextMenu.addAction("Add Song", this, [this] {
     auto* dialog = new AddSongDialog(this, this);
@@ -174,16 +175,16 @@ void MainWindow::showSongContextMenu(const QPoint& pos) {
   });
   songContextMenu.addAction(editSongAction);
 
-  auto* deleteSongAction = new QAction(this);
-  deleteSongAction->setText("Delete Song");
-  connect(deleteSongAction, &QAction::triggered, this, [this] { deleteSong(); });
-  deleteSongAction->setEnabled(!ui->songListWidget->selectedItems().empty());
-
   songContextMenu.addAction("Import Multiple Files", this, [this] {
     const QStringList files = QFileDialog::getOpenFileNames(
         this, "Import Songs", "", "MP3, FLAC, or WAV Files (*.mp3 *.flac *.wav)");
     for (const QString& f : files) addSong(QFileInfo(f).completeBaseName(), "Unknown artist", f);
   });
+
+  auto* deleteSongAction = new QAction(this);
+  deleteSongAction->setText("Delete Song");
+  connect(deleteSongAction, &QAction::triggered, this, [this] { deleteSong(); });
+  deleteSongAction->setEnabled(!ui->songListWidget->selectedItems().empty());
 
   songContextMenu.addAction(deleteSongAction);
   songContextMenu.exec(mapToGlobal(pos));
@@ -213,7 +214,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
   searchBar->addAction(QIcon(":/Search.svg"), QLineEdit::ActionPosition::TrailingPosition);
   searchBar->setFixedSize(400, 35);
   searchBar->setWindowFlags(Qt::FramelessWindowHint | Qt::Widget);
-  searchBar->setStyleSheet("background-color: #1a1a1a;");
+  searchBar->setStyleSheet("background-color: #1a1a1a; color: white;");
 
   searchBar->setGeometry((width() - searchBar->width()) / 2, 10, searchBar->width(),
                          searchBar->height());

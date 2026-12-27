@@ -18,6 +18,9 @@
   <property name="modal">
    <bool>true</bool>
   </property>
+  <property name="styleSheet">
+   <string>background-color: #202326; color: white;</string>
+  </property>
   <layout class="QVBoxLayout" name="dialogLayout">
    <item>
     <widget class="QLineEdit" name="titleEdit">
