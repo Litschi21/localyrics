@@ -1,0 +1,12 @@
+services:
+  localyrics:
+    image: localyrics
+    build: .
+    environment:
+      DISPLAY: ${DISPLAY}
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
+    devices:
+      - "/dev/snd:/dev/snd"
