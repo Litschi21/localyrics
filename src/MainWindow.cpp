@@ -72,23 +72,24 @@ void MainWindow::loadSongs() {
 }
 
 void MainWindow::startSong(std::size_t id) {
-  currentId = id;
+  currentId = order[id];
   if (isPlaying) {
     ma_sound_uninit(&currentSong);
     isPlaying = false;
   }
 
-  ma_result res = ma_sound_init_from_file(&engine, songs[id].songFile.toStdString().c_str(), 0,
-                                          nullptr, nullptr, &currentSong);
+  const Song* song = &songs[order[id]];
+  ma_result res = ma_sound_init_from_file(&engine, song->songFile.toStdString().c_str(), 0, nullptr,
+                                          nullptr, &currentSong);
 
   if (res == MA_SUCCESS) {
     ma_sound_start(&currentSong);
     isPlaying = true;
 
     songBar->setPlaying(true);
-    songBar->setText(songs[id].title, songs[id].artist);
+    songBar->setText(song->title, song->artist);
 
-    this->setWindowTitle("Localyrics - " + songs[id].title);
+    this->setWindowTitle("Localyrics - " + song->title);
 
     float length{};
     ma_sound_get_length_in_seconds(&currentSong, &length);
