@@ -4,6 +4,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -116,26 +117,41 @@ void MainWindow::sort(SortMode mode) {
       throw std::invalid_argument("Invalid sort mode");
   }
 
-  for (std::size_t i{}; i < order.size(); ++i) {
-    for (int j{}; j < ui->songListWidget->count(); ++j) {
-      QListWidgetItem* current = ui->songListWidget->item(j);
-      if (current && current->data(Qt::UserRole).toULongLong() == songs[order[i]].id) {
-        const Song& targetSong = songs[order[i]];
-
-        QListWidgetItem* item = ui->songListWidget->takeItem(j);
-        ui->songListWidget->insertItem(static_cast<int>(i), item);
-
-        auto* songWidget = new SongWidget(this);
-        songWidget->setNum(QString::number(i + 1));
-        songWidget->setTitle(targetSong.title);
-        songWidget->setArtist(targetSong.artist);
-
-        item->setSizeHint(songWidget->sizeHint());
-        ui->songListWidget->setItemWidget(item, songWidget);
-        break;
-      }
-    }
+  QHash<qulonglong, QListWidgetItem*> itemById;
+  itemById.reserve(ui->songListWidget->count());
+  for (int i{}; i < ui->songListWidget->count(); ++i) {
+    QListWidgetItem* item = ui->songListWidget->item(i);
+    itemById.insert(item->data(Qt::UserRole).toULongLong(), item);
   }
+
+  ui->songListWidget->setUpdatesEnabled(false);
+  const QSignalBlocker blocker(ui->songListWidget);
+
+  for (std::size_t i{}; i < order.size(); ++i) {
+    const Song& song = songs[order[i]];
+    QListWidgetItem* item = itemById.value(song.id, nullptr);
+    if (!item) { continue; }
+
+    const int currRow = ui->songListWidget->row(item);
+    const int targetRow = static_cast<int>(i);
+
+    if (currRow != targetRow) {
+      ui->songListWidget->takeItem(currRow);
+      ui->songListWidget->insertItem(targetRow, item);
+    }
+
+    auto* songWidget = qobject_cast<SongWidget*>(ui->songListWidget->itemWidget(item));
+    if (!songWidget) { songWidget = new SongWidget(ui->songListWidget); }
+
+    songWidget->setNum(QString::number(i + 1));
+    songWidget->setTitle(song.title);
+    songWidget->setArtist(song.artist);
+    item->setSizeHint(songWidget->sizeHint());
+
+    ui->songListWidget->setItemWidget(item, songWidget);
+  }
+
+  ui->songListWidget->setUpdatesEnabled(true);
 }
 
 void MainWindow::addSong(QString title, QString artist, QString songFile, std::size_t id) {
