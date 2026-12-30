@@ -10,14 +10,17 @@
 #include "SongBar.h"
 #include "miniaudio.h"
 
-#define VOL_CURVE 0.7f
+constexpr float volCurve = 0.7F;
 constexpr int amtSongsInRecent = 10;
 
 namespace Ui {
 class MainWindow;
 }
 
+enum class SortMode { DEFAULT, TITLE, ARTIST, LEN };
+
 struct Song {
+  std::size_t id{};
   QString title{};
   QString artist{};
   QString songFile{};
@@ -39,22 +42,27 @@ class MainWindow : public QMainWindow {
   void changeVolume(float volume);
   void nextSong();
   void pauseSong();
-  void addSong(QString title, QString artist, QString songFile);
+  void sort(SortMode mode);
+  void addSong(QString title, QString artist, QString songFile, std::size_t id);
   void showSongContextMenu(const QPoint& pos);
 
   void saveSongs() const;
   void loadSongs();
+
+  std::size_t getLastId() const;
 
  private:
   Ui::MainWindow* ui;
   ma_engine engine{};
   SongBar* songBar = new SongBar(this);
   QTimer* posTimer = nullptr;
-  size_t currentId = 0;
+  size_t currentId{};
 
   bool isPlaying = false;
+  SortMode currMode{};
   ma_sound currentSong{};
   std::vector<Song> songs{};
+  std::vector<std::size_t> order{};
   std::deque<std::size_t> recentSongs{};
 };
 

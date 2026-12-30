@@ -43,7 +43,8 @@ AddSongDialog::AddSongDialog(MainWindow* mainWindow, QWidget* parent)
     if (editRow >= 0) {
       mainWin->updateSong(editRow, ui->titleEdit->text(), ui->artistEdit->text());
     } else {
-      mainWin->addSong(ui->titleEdit->text(), ui->artistEdit->text(), songFile);
+      mainWin->addSong(ui->titleEdit->text(), ui->artistEdit->text(), songFile,
+                       mainWin->getLastId());
     }
 
     this->close();

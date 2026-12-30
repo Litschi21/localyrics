@@ -11,10 +11,13 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QRandomGenerator>
 #include <QStandardPaths>
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <numeric>
 
 #include "AddSongDialog.h"
 #include "SongBar.h"
@@ -30,8 +33,12 @@ static QString libraryPath() {
 
 void MainWindow::saveSongs() const {
   QJsonArray arr;
+  arr.append(QJsonObject{{"mode", static_cast<int>(currMode)}});
   for (const Song& s : songs) {
-    arr.append(QJsonObject{{"title", s.title}, {"artist", s.artist}, {"file", s.songFile}});
+    arr.append(QJsonObject{{"id", static_cast<qint64>(s.id)},
+                           {"title", s.title},
+                           {"artist", s.artist},
+                           {"file", s.songFile}});
   }
 
   QFile f(libraryPath());
@@ -42,10 +49,25 @@ void MainWindow::loadSongs() {
   QFile f(libraryPath());
   if (!f.open(QIODevice::ReadOnly)) { return; }
 
+  std::size_t altId{};
   for (const QJsonValue& v : QJsonDocument::fromJson(f.readAll()).array()) {
     const QJsonObject o = v.toObject();
-    this->addSong(o["title"].toString(), o["artist"].toString(), o["file"].toString());
+    if (altId == 0 && o.contains("mode")) {
+      currMode = static_cast<SortMode>(o["mode"].toInteger());
+      ++altId;
+      continue;
+    }
+
+    std::size_t id =
+        (o.contains("id") ? static_cast<std::size_t>(o.value("id").toInteger()) : altId);
+
+    this->addSong(o["title"].toString(), o["artist"].toString(), o["file"].toString(), id);
+    ++altId;
   }
+
+  order.resize(songs.size());
+  std::iota(order.begin(), order.end(), 0);
+  sort(currMode);
 }
 
 void MainWindow::startSong(std::size_t id) {
@@ -75,8 +97,51 @@ void MainWindow::startSong(std::size_t id) {
   }
 }
 
-void MainWindow::addSong(QString title, QString artist, QString songFile) {
-  songs.emplace_back(Song(title, artist, songFile));
+void MainWindow::sort(SortMode mode) {
+  switch (mode) {
+    case SortMode::DEFAULT:
+      std::iota(order.begin(), order.end(), 0);
+      break;
+    case SortMode::TITLE:
+      std::sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) {
+        return songs[a].title.compare(songs[b].title, Qt::CaseInsensitive) < 0;
+      });
+      break;
+    case SortMode::ARTIST:
+      std::sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) {
+        return songs[a].artist.compare(songs[b].artist, Qt::CaseInsensitive) < 0;
+      });
+      break;
+    default:
+      throw std::invalid_argument("Invalid sort mode");
+  }
+
+  for (std::size_t i{}; i < order.size(); ++i) {
+    for (int j{}; j < ui->songListWidget->count(); ++j) {
+      QListWidgetItem* current = ui->songListWidget->item(j);
+      if (current && current->data(Qt::UserRole).toULongLong() == songs[order[i]].id) {
+        const Song& targetSong = songs[order[i]];
+
+        QListWidgetItem* item = ui->songListWidget->takeItem(j);
+        ui->songListWidget->insertItem(static_cast<int>(i), item);
+
+        auto* songWidget = new SongWidget(this);
+        songWidget->setNum(QString::number(i + 1));
+        songWidget->setTitle(targetSong.title);
+        songWidget->setArtist(targetSong.artist);
+
+        item->setSizeHint(songWidget->sizeHint());
+        ui->songListWidget->setItemWidget(item, songWidget);
+        break;
+      }
+    }
+  }
+}
+
+void MainWindow::addSong(QString title, QString artist, QString songFile, std::size_t id) {
+  Song song = Song(id, title, artist, songFile);
+  songs.emplace_back(song);
+  order.emplace_back(songs.size() - 1);
 
   auto* songWidget = new SongWidget(this);
   songWidget->setNum(QString::number(ui->songListWidget->count() + 1));
@@ -85,6 +150,7 @@ void MainWindow::addSong(QString title, QString artist, QString songFile) {
 
   auto* songItem = new QListWidgetItem;
   songItem->setSizeHint(songWidget->sizeHint());
+  songItem->setData(Qt::UserRole, static_cast<qulonglong>(song.id));
 
   ui->songListWidget->addItem(songItem);
   ui->songListWidget->setItemWidget(songItem, songWidget);
@@ -126,7 +192,7 @@ void MainWindow::updateSong(int row, const QString& title, const QString& artist
 }
 
 void MainWindow::changeVolume(float volume) {
-  ma_engine_set_volume(&engine, std::pow(volume / 100.0F, VOL_CURVE));
+  ma_engine_set_volume(&engine, std::pow(volume / 100.0F, volCurve));
 }
 
 void MainWindow::nextSong() {
@@ -178,7 +244,8 @@ void MainWindow::showSongContextMenu(const QPoint& pos) {
   songContextMenu.addAction("Import Multiple Files", this, [this] {
     const QStringList files = QFileDialog::getOpenFileNames(
         this, "Import Songs", "", "MP3, FLAC, or WAV Files (*.mp3 *.flac *.wav)");
-    for (const QString& f : files) addSong(QFileInfo(f).completeBaseName(), "Unknown artist", f);
+    for (const QString& f : files)
+      addSong(QFileInfo(f).completeBaseName(), "Unknown artist", f, getLastId());
   });
 
   auto* deleteSongAction = new QAction(this);
@@ -205,6 +272,15 @@ void MainWindow::searchTextChanged(const QString& query) {
   }
 }
 
+std::size_t MainWindow::getLastId() const {
+  std::size_t lastId{};
+  for (const auto& s : songs) {
+    if (s.id > lastId) { lastId = s.id; }
+  }
+
+  return lastId;
+}
+
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWindow) {
   ui->setupUi(this);
   this->setWindowIcon(QIcon(":/localyrics.svg"));
@@ -219,6 +295,17 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
   searchBar->setGeometry((width() - searchBar->width()) / 2, 10, searchBar->width(),
                          searchBar->height());
   connect(searchBar, &QLineEdit::textChanged, this, &MainWindow::searchTextChanged);
+
+  auto* sortBtn = new QPushButton(this);
+  sortBtn->setIcon(QIcon(":/Sort.svg"));
+  sortBtn->setFixedSize(35, 35);
+  sortBtn->setStyleSheet("background-color: #141618;");
+  sortBtn->setGeometry((width() + searchBar->width()) / 2, 10, sortBtn->width(), sortBtn->height());
+  connect(sortBtn, &QPushButton::clicked, this, [this]() {
+    currMode =
+        static_cast<SortMode>((static_cast<int>(currMode) + 1) % static_cast<int>(SortMode::LEN));
+    sort(currMode);
+  });
 
   ui->homeLayout->addWidget(songBar);
   connect(songBar, &SongBar::playToggled, this, [this](bool playing) {
@@ -286,7 +373,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
 MainWindow::~MainWindow() {
   if (isPlaying) { ma_sound_uninit(&currentSong); }
-
   ma_engine_uninit(&engine);
+  saveSongs();
   delete ui;
 }
