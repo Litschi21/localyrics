@@ -2,6 +2,7 @@
 #define ADDSONGDIALOG_H
 
 #include <QDialog>
+#include <cstddef>
 
 #include "MainWindow.h"
 
@@ -17,13 +18,13 @@ class AddSongDialog : public QDialog {
   ~AddSongDialog();
 
   void chooseFile();
-  void editExisting(int row, const QString& title, const QString& artist);
+  void editExisting(std::size_t id, const QString& title, const QString& artist);
 
  private:
   Ui::AddSongDialog* ui;
   MainWindow* mainWin;
   QString songFile{};
-  int editRow = -1;
+  int editId = -1;
 };
 
 #endif  // ADDSONGDIALOG_H

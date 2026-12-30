@@ -1,6 +1,7 @@
 #include "AddSongDialog.h"
 
 #include <QFileDialog>
+#include <cstddef>
 
 #include "MainWindow.h"
 #include "ui_AddSongDialog.h"
@@ -21,8 +22,8 @@ void AddSongDialog::chooseFile() {
   }
 }
 
-void AddSongDialog::editExisting(int row, const QString& title, const QString& artist) {
-  editRow = row;
+void AddSongDialog::editExisting(std::size_t id, const QString& title, const QString& artist) {
+  editId = id;
   setWindowTitle("Edit Song");
   ui->titleEdit->setText(title);
   ui->artistEdit->setText(artist);
@@ -40,8 +41,8 @@ AddSongDialog::AddSongDialog(MainWindow* mainWindow, QWidget* parent)
   connect(ui->fileButton, &QPushButton::clicked, this, [this] { chooseFile(); });
 
   connect(ui->addButton, &QPushButton::clicked, this, [this] {
-    if (editRow >= 0) {
-      mainWin->updateSong(editRow, ui->titleEdit->text(), ui->artistEdit->text());
+    if (editId >= 0) {
+      mainWin->updateSong(editId, ui->titleEdit->text(), ui->artistEdit->text());
     } else {
       mainWin->addSong(ui->titleEdit->text(), ui->artistEdit->text(), songFile,
                        mainWin->getLastId());

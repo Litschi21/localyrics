@@ -1,12 +1,16 @@
 #include "SongWidget.h"
 
+#include <string>
+
 #include "ui_SongWidget.h"
 
 void SongWidget::setNum(QString num) {
   ui->songNum->setText(num);
 
-  int width = ui->songNum->fontMetrics().horizontalAdvance(num);
-  ui->songNum->setFixedWidth(width * NUM_GAP_MULT);
+  std::string exampleStr = std::string(num.size(), '0');
+  ui->songWidgetLayout->activate();
+  int width = ui->songNum->fontMetrics().horizontalAdvance(QString::fromStdString(exampleStr));
+  ui->songNum->setFixedWidth(width + 10);
 }
 
 QString SongWidget::getTitle() const { return ui->titleLabel->text(); }

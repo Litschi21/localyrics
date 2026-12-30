@@ -249,11 +249,13 @@ void MainWindow::showSongContextMenu(const QPoint& pos) {
   editSongAction->setText("Edit Song");
   editSongAction->setEnabled(hasSelection);
   connect(editSongAction, &QAction::triggered, this, [this] {
-    const int row = ui->songListWidget->row(ui->songListWidget->selectedItems().first());
+    const std::size_t id = ui->songListWidget->item(ui->songListWidget->currentRow())
+                               ->data(Qt::UserRole)
+                               .toULongLong();
 
     auto* dialog = new AddSongDialog(this, this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
-    dialog->editExisting(row, songs[row].title, songs[row].artist);
+    dialog->editExisting(id, songs[id].title, songs[id].artist);
     dialog->show();
   });
   songContextMenu.addAction(editSongAction);
