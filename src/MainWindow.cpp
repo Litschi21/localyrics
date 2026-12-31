@@ -72,7 +72,7 @@ void MainWindow::loadSongs() {
 }
 
 void MainWindow::startSong(std::size_t id) {
-  currentId = order[id];
+  currentId = id;
   if (isPlaying) {
     ma_sound_uninit(&currentSong);
     isPlaying = false;
