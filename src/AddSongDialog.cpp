@@ -45,7 +45,7 @@ AddSongDialog::AddSongDialog(MainWindow* mainWindow, QWidget* parent)
       mainWin->updateSong(editId, ui->titleEdit->text(), ui->artistEdit->text());
     } else {
       mainWin->addSong(ui->titleEdit->text(), ui->artistEdit->text(), songFile,
-                       mainWin->getLastId());
+                       mainWin->getLastId() + 1);
     }
 
     this->close();
