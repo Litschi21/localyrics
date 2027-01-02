@@ -179,31 +179,48 @@ void MainWindow::deleteSong() {
   if (selectedItems.empty()) { return; }
 
   auto* selected = selectedItems.first();
-  songs.erase(songs.begin() + ui->songListWidget->row(selected));
+  const int deletionRow = ui->songListWidget->row(selected);
+  const std::size_t id = selected->data(Qt::UserRole).toULongLong();
 
-  for (int i{}; i < ui->songListWidget->count(); ++i) {
-    QListWidgetItem* item = ui->songListWidget->item(i);
-    if (i > ui->songListWidget->row(selected)) {
-      auto* songWidget = qobject_cast<SongWidget*>(ui->songListWidget->itemWidget(item));
-      songWidget->setNum(QString::number(i));
-      if (static_cast<std::size_t>(i) < currentId) { --currentId; }
-    }
+  if (Song* song = getSong(id)) {
+    const std::size_t deletionSongIdx = static_cast<std::size_t>(song - songs.data());
+    songs.erase(songs.begin() + deletionSongIdx);
+
+    if (static_cast<std::size_t>(deletionRow) < currentId) { --currentId; }
   }
 
   delete selected;
+
+  order.resize(songs.size());
+  std::iota(order.begin(), order.end(), 0);
+  sort(currMode);
+
   saveSongs();
 }
 
-void MainWindow::updateSong(int row, const QString& title, const QString& artist) {
-  songs[row].title = title;
-  songs[row].artist = artist;
+void MainWindow::updateSong(std::size_t id, const QString& title, const QString& artist) {
+  Song* song = getSong(id);
+  if (!song) {
+    QMessageBox::critical(this, "Song Error", "Could not get song by id");
+    return;
+  }
 
-  auto* widget =
-      qobject_cast<SongWidget*>(ui->songListWidget->itemWidget(ui->songListWidget->item(row)));
-  widget->setTitle(title);
-  widget->setArtist(artist);
+  song->title = title;
+  song->artist = artist;
 
-  if (isPlaying && static_cast<std::size_t>(row) == currentId) songBar->setText(title, artist);
+  for (int i{}; i < ui->songListWidget->count(); ++i) {
+    QListWidgetItem* item = ui->songListWidget->item(i);
+    if (item && item->data(Qt::UserRole).toULongLong() == id) {
+      if (auto* widget = qobject_cast<SongWidget*>(ui->songListWidget->itemWidget(item))) {
+        widget->setTitle(title);
+        widget->setArtist(artist);
+      }
+
+      break;
+    }
+  }
+
+  if (isPlaying) { songBar->setText(title, artist); }
   saveSongs();
 }
 
@@ -252,9 +269,12 @@ void MainWindow::showSongContextMenu(const QPoint& pos) {
                                ->data(Qt::UserRole)
                                .toULongLong();
 
+    Song* song = getSong(id);
+    if (!song) { return; }
+
     auto* dialog = new AddSongDialog(this, this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
-    dialog->editExisting(id, songs[id].title, songs[id].artist);
+    dialog->editExisting(id, song->title, song->artist);
     dialog->show();
   });
   songContextMenu.addAction(editSongAction);
@@ -288,6 +308,11 @@ void MainWindow::searchTextChanged(const QString& query) {
       item->setHidden(!(title.contains(q) || artist.contains(q)));
     }
   }
+}
+
+Song* MainWindow::getSong(std::size_t id) {
+  auto it = std::find_if(songs.begin(), songs.end(), [id](const Song& s) { return s.id == id; });
+  return (it != songs.end() ? &(*it) : nullptr);
 }
 
 std::size_t MainWindow::getLastId() const {

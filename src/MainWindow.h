@@ -38,7 +38,7 @@ class MainWindow : public QMainWindow {
 
   void startSong(size_t id);
   void deleteSong();
-  void updateSong(int row, const QString& title, const QString& artist);
+  void updateSong(std::size_t id, const QString& title, const QString& artist);
   void changeVolume(float volume);
   void nextSong();
   void pauseSong();
@@ -49,6 +49,7 @@ class MainWindow : public QMainWindow {
   void saveSongs() const;
   void loadSongs();
 
+  Song* getSong(std::size_t id);
   std::size_t getLastId() const;
 
  private:
