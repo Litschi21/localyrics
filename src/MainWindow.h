@@ -57,7 +57,7 @@ class MainWindow : public QMainWindow {
   ma_engine engine{};
   SongBar* songBar = new SongBar(this);
   QTimer* posTimer = nullptr;
-  size_t currentId{};
+  size_t playingSongId{};
 
   bool isPlaying = false;
   SortMode currMode{};

@@ -70,14 +70,15 @@ void MainWindow::loadSongs() {
   sort(currMode);
 }
 
-void MainWindow::startSong(std::size_t id) {
-  currentId = id;
+void MainWindow::startSong(std::size_t idx) {
+  const Song* song = &songs[order[idx]];
+  playingSongId = song->id;
+
   if (isPlaying) {
     ma_sound_uninit(&currentSong);
     isPlaying = false;
   }
 
-  const Song* song = &songs[order[id]];
   ma_result res = ma_sound_init_from_file(&engine, song->songFile.toStdString().c_str(), 0, nullptr,
                                           nullptr, &currentSong);
 
@@ -179,14 +180,10 @@ void MainWindow::deleteSong() {
   if (selectedItems.empty()) { return; }
 
   auto* selected = selectedItems.first();
-  const int deletionRow = ui->songListWidget->row(selected);
   const std::size_t id = selected->data(Qt::UserRole).toULongLong();
-
   if (Song* song = getSong(id)) {
     const std::size_t deletionSongIdx = static_cast<std::size_t>(song - songs.data());
     songs.erase(songs.begin() + deletionSongIdx);
-
-    if (static_cast<std::size_t>(deletionRow) < currentId) { --currentId; }
   }
 
   delete selected;
@@ -220,7 +217,7 @@ void MainWindow::updateSong(std::size_t id, const QString& title, const QString&
     }
   }
 
-  if (isPlaying) { songBar->setText(title, artist); }
+  if (isPlaying && id == playingSongId) { songBar->setText(title, artist); }
   saveSongs();
 }
 
@@ -386,7 +383,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
     if (!ma_sound_at_end(&currentSong)) { return; }
     if (songBar->repeatOne() || songs.size() <= 1) {
-      startSong(currentId);
+      startSong(playingSongId);
     } else {
       nextSong();
     }
