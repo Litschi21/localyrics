@@ -55,7 +55,6 @@ void MainWindow::loadSongs() {
     const QJsonObject o = v.toObject();
     if (altId == 0 && o.contains("mode")) {
       currMode = static_cast<SortMode>(o["mode"].toInteger());
-      ++altId;
       continue;
     }
 
